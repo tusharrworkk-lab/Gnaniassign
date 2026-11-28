@@ -168,6 +168,7 @@ class VoiceLinkCall:
     vad_turn_ended: asyncio.Event = field(default_factory=asyncio.Event)
     semantic_task: asyncio.Task[None] | None = None
     reply_count: int = 0
+    clear_throat_count: int = 0
     _active_reply_metrics: dict[str, Any] | None = field(default=None, repr=False)
     # A bounded, transcript-free trace lets the dashboard correlate the turn
     # that created a response with its individual TTS and media hand-offs.
@@ -191,6 +192,12 @@ class VoiceLinkCall:
     last_agent_response_text: str = field(default="", repr=False)
     reply_interrupted: asyncio.Event = field(default_factory=asyncio.Event, repr=False)
     barge_in_active: bool = False
+
+    def reserve_clear_throat(self) -> bool:
+        if self.clear_throat_count >= 3:
+            return False
+        self.clear_throat_count += 1
+        return True
 
     def elapsed_ms(self) -> float:
         return round((time.perf_counter() - self.started_at) * 1000, 1)
@@ -737,6 +744,8 @@ async def _reply_to_transcript(call: VoiceLinkCall, stt_event: VoiceTranscript, 
             threshold_ms = max(0.0, float(os.getenv("GNANI_TTS_POST_RESPONSE_CLEAR_THROAT_MS", "650")))
             await asyncio.sleep(threshold_ms / 1000)
             if first_chunk_at is not None or generation.done() or call.reply_interrupted.is_set():
+                return False
+            if not call.reserve_clear_throat():
                 return False
             clear_throat_started = True
             await call.trace(

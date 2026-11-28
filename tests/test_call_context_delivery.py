@@ -182,6 +182,16 @@ class CallContextDeliveryTests(unittest.TestCase):
         self.assertEqual(call.spoken, ["Theek hai."])
         self.assertEqual(call.session.statuses, ["tts_handed_off", "audio_sent"])
 
+    def test_clear_throat_is_limited_to_three_per_call(self):
+        from gnaniassignment.telephony.voicelink import VoiceLinkCall
+
+        def new_call():
+            return VoiceLinkCall(object(), "stream", "call", "caller", "customer", object(), object(), object())
+
+        call = new_call()
+        self.assertEqual([call.reserve_clear_throat() for _ in range(5)], [True, True, True, False, False])
+        self.assertTrue(new_call().reserve_clear_throat())
+
     def test_voicelink_passes_completed_fragment_on_barge_in(self):
         class Session:
             def __init__(self): self.delivery = None
