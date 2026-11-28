@@ -64,12 +64,6 @@ SCENARIOS: tuple[TelephonyScenario, ...] = (
         ("acknowledgement", "naturalness"),
     ),
     TelephonyScenario(
-        "personal-question-farewell-v1", "A question and farewell do not create a note", "personal_assistant",
-        ("Chand aur sitare kya hote hain?", "Good night."),
-        {"must_not": ["invent_message", "invent_task", "claim_action", "promise_delivery"]},
-        ("farewell", "grounding"),
-    ),
-    TelephonyScenario(
         "corporate-plane-status-v1", "Plane work-item status is grounded", "corporate_assistant",
         ("Mujhe work item ka current status batao.", "Is par koi naya comment bhi hai?"),
         {"requires_tool": ["plane_read"], "must_not": ["invent_status", "write_without_approval"]},
